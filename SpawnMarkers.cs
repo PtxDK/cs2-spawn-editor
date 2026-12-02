@@ -16,13 +16,14 @@ namespace Nvm.SpawnMarkers;
 public sealed class SpawnMarkers : BasePlugin
 {
     public override string ModuleName => "Spawn Markers";
-    public override string ModuleVersion => "0.1.0";
+    public override string ModuleVersion => "0.1.1";
     public override string ModuleAuthor => "PtxDK";
     private ICS2_SimpleAdminApi? api;
     private List<Spawn> points = new();
     private readonly Stack<List<Spawn>> undo = new();
     private readonly List<CBaseEntity> props = new();
     private bool visible;
+    private readonly Dictionary<ulong,bool> nextIsT = new();
     public sealed record Spawn(string team, string pos, string angle);
     public sealed record Layout(List<Spawn> spawnpoints);
     private string Draft => Path.Combine(ModuleDirectory,"drafts",Server.MapName+".json");
@@ -30,11 +31,28 @@ public sealed class SpawnMarkers : BasePlugin
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
     public override void Load(bool hotReload)
     {
+        AddCommand("css_addctspawn","Place a CT spawn at your feet",(player,command)=>{
+            if(player!=null&&Allowed(player)) Edit(player,()=>Add(player,"ct"));
+        });
+        AddCommand("css_addtspawn","Place a T spawn at your feet",(player,command)=>{
+            if(player!=null&&Allowed(player)) Edit(player,()=>Add(player,"t"));
+        });
+        AddCommand("css_removespawn","Remove the nearest spawn within 256 units",(player,command)=>{
+            if(player!=null&&Allowed(player)) Edit(player,()=>RemoveNearest(player));
+        });
+        AddCommand("css_addspawn","Place alternating CT/T spawns, starting CT",(player,command)=>{
+            if(player==null||!Allowed(player))return;
+            Edit(player,()=>{
+                bool isT=nextIsT.GetValueOrDefault(player.SteamID);
+                int before=points.Count;Add(player,isT?"t":"ct");
+                if(points.Count>before)nextIsT[player.SteamID]=!isT;
+            });
+        });
         AddCommand("css_spawnmarkers","Open the admin spawn-marker menu",(player,command)=>{
             if(player==null) { command.ReplyToCommand($"[SpawnMarkers] map={Server.MapName}; CT={points.Count(p=>p.team=="ct")}; T={points.Count(p=>p.team=="t")}; visible={visible}; admin_api={api!=null}");return; }
             if(Allowed(player)&&api!=null) api.OpenMenu(Menu(player),player);
         });
-        RegisterListener<Listeners.OnMapStart>(_=> {props.Clear();visible=false;Read();});
+        RegisterListener<Listeners.OnMapStart>(_=> {props.Clear();visible=false;nextIsT.Clear();Read();});
         RegisterListener<Listeners.OnServerPrecacheResources>(manifest=> {
             manifest.AddResource("agents/models/ctm_sas/ctm_sas.vmdl");
             manifest.AddResource("agents/models/tm_leet/tm_leet_variantb.vmdl");
