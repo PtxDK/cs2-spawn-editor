@@ -1,0 +1,35 @@
+name: Build Spawn Markers
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Fetch pinned framework APIs
+        run: |
+          curl -fL https://github.com/roflmuffin/CounterStrikeSharp/releases/download/v1.0.381/counterstrikesharp-linux-1.0.381.zip -o /tmp/css.zip
+          curl -fL https://github.com/daffyyyy/CS2-SimpleAdmin/releases/download/build-1.9.1/CS2-SimpleAdmin-1.9.1.zip -o /tmp/admin.zip
+          mkdir -p /tmp/css /tmp/admin
+          unzip -q /tmp/css.zip -d /tmp/css
+          unzip -q /tmp/admin.zip -d /tmp/admin
+          echo "CSS_API=$(find /tmp/css -name CounterStrikeSharp.API.dll -print -quit)" >> "$GITHUB_ENV"
+          echo "ADMIN_API=$(find /tmp/admin -name CS2-SimpleAdminApi.dll -print -quit)" >> "$GITHUB_ENV"
+      - name: Build and package
+        run: |
+          dotnet build -c Release -p:CounterStrikeSharpApiPath="$CSS_API" -p:SimpleAdminApiPath="$ADMIN_API" -o dist/build
+          python3 package.py dist/build --output dist/SpawnMarkers.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SpawnMarkers
+          path: |
+            dist/SpawnMarkers.zip
+            dist/SpawnMarkers.zip.sha256
