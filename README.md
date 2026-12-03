@@ -1,6 +1,6 @@
-# Spawn Markers
+# CS2 Spawn Editor
 
-CounterStrikeSharp extension for **CS2-SimpleAdmin**. Open Admin → Map tools → Spawn markers, or run `!spawnmarkers`. Requires `@css/root` and the installed SimpleAdmin API.
+[CS2 Spawn Editor](https://github.com/PtxDK/cs2-spawn-editor) is a CounterStrikeSharp extension for **CS2-SimpleAdmin**. Open Admin → Map tools → Spawn markers, or run `!spawnmarkers`. Requires `@css/root` and the installed SimpleAdmin API.
 
 Place CT/T markers at your feet using your current view yaw, remove the nearest marker within 256 units, undo edits, and show/hide non-solid markers. Each add/remove/undo writes both `plugins/Deathmatch/spawns/<map>.json` and a matching draft in `plugins/SpawnMarkers/drafts`. The Deathmatch file is re-read before edits and is authoritative when present. Map changes load the new map's draft without automatically displaying props during startup. This plugin never sets movement modes, velocity, menu-freeze settings, bot counts, or map limits.
 
